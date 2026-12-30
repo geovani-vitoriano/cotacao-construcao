@@ -1,4 +1,4 @@
-# AGENTS.md — Guia para Agentes de IA (`projeto-mao-de-obra`)
+# AGENTS.md — Guia para Agentes de IA (`cotacao-construcao`)
 
 Este repositório segue desenvolvimento orientado a especificações (*Spec-Driven Development*). Antes de alterar código, consulte a documentação relevante em `docs/`.
 
