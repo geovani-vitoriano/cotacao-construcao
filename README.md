@@ -1,4 +1,4 @@
-# projeto-mao-de-obra
+# cotacao-construcao
 
 Projeto Final do Curso de Pós Graduação da Unifor
 
@@ -45,7 +45,7 @@ Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, 
 ### Estrutura do repositório
 
 ```
-projeto-mao-de-obra/
+cotacao-construcao/
 ├── src/                  # Backend (Spring Boot)
 ├── frontend/             # Frontend (Vue.js + Tailwind CSS v4 + Nginx)
 ├── e2e/                  # Testes end-to-end (Cypress)
