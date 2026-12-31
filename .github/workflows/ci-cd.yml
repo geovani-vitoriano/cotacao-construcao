@@ -151,7 +151,35 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build-e-testes, frontend, semgrep, trivy-dependencias]
 
+    # Publica e faz deploy só em push na main e só quando os secrets existem.
+    # Sem os secrets (ex.: repositório recém-criado ou fork), essas etapas são
+    # puladas com um aviso, em vez de falhar o pipeline.
+    env:
+      PUBLICAR: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+      DEPLOY_CONFIGURADO: ${{ secrets.HOSTINGER_HOST != '' && secrets.HOSTINGER_SSH_KEY != '' }}
+
+    outputs:
+      deploy: ${{ steps.config-publicacao.outputs.deploy }}
+
     steps:
+      - name: Verificar configuração de publicação e deploy
+        id: config-publicacao
+        run: |
+          deploy=false
+          if [ "$PUBLICAR" = "true" ] && [ "$DEPLOY_CONFIGURADO" = "true" ]; then
+            deploy=true
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            if [ "$PUBLICAR" != "true" ]; then
+              echo "::notice title=Publicação desativada::Secrets DOCKERHUB_USERNAME/DOCKERHUB_TOKEN não configurados; as imagens não serão publicadas no Docker Hub."
+            fi
+            if [ "$deploy" != "true" ]; then
+              echo "::notice title=Deploy desativado::Publicação desativada ou secrets HOSTINGER_* não configurados; o deploy na Hostinger será pulado."
+            fi
+          fi
+
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -224,14 +252,14 @@ jobs:
             "${{ fromJSON(steps.meta-frontend.outputs.json).tags[0] }}"
 
       - name: Entrar no Docker Hub
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: env.PUBLICAR == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Publicar as imagens
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: env.PUBLICAR == 'true'
         run: |
           docker push --all-tags "${{ env.IMAGEM }}"
           docker push --all-tags "${{ env.IMAGEM_FRONTEND }}"
@@ -241,7 +269,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: imagem
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.imagem.outputs.deploy == 'true'
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
